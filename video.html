@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BG Studio — Video</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="alternate icon" href="/favicon.ico" />
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#ff7a1a" />
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="media.css" />
+<link rel="stylesheet" href="video.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🎬 BG&nbsp;Studio <span class="sub">video editor</span></div>
+    <div class="top-actions"></div>
+  </header>
+
+  <div class="video-app">
+    <!-- LEFT: Source + Layers -->
+    <div class="panel-left">
+      <div class="panel-header">
+        <span>Composition</span>
+      </div>
+      <div class="left-tabs">
+        <button class="left-tab active" data-tab="source">Setup</button>
+        <button class="left-tab" data-tab="layers">Layers</button>
+        <button class="left-tab" data-tab="projects">Save / open</button>
+      </div>
+
+      <!-- Setup tab -->
+      <div class="left-content active" id="ltab-source">
+        <div class="comp-settings">
+          <h4>Canvas</h4>
+          <div class="comp-row">
+            <label>Size:</label>
+            <select id="compPreset">
+              <option value="1920x1080">1920x1080 (16:9)</option>
+              <option value="1280x720">1280x720 (HD)</option>
+              <option value="1080x1080">1080x1080 (Square)</option>
+              <option value="1080x1920">1080x1920 (Vertical)</option>
+              <option value="custom">Custom</option>
+            </select>
+          </div>
+          <div class="comp-row" id="customSizeRow" style="display:none">
+            <label>W:</label><input type="number" id="compW" value="1920" min="1" style="width:55px">
+            <label style="min-width:15px">H:</label><input type="number" id="compH" value="1080" min="1" style="width:55px">
+          </div>
+          <div class="comp-row">
+            <label>BG:</label>
+            <input type="color" id="compBg" value="#000000">
+            <select id="compBgPreset" style="flex:1">
+              <option value="#000000">Black</option>
+              <option value="#ffffff">White</option>
+              <option value="#1a1a2e">Dark Blue</option>
+              <option value="#0e0e12">Dark UI</option>
+              <option value="transparent">Transparent</option>
+            </select>
+          </div>
+          <div class="comp-row">
+            <label>Duration:</label>
+            <input type="number" id="compDuration" value="10" min="0.5" max="600" step="0.5" style="width:55px">
+            <span style="font-size:0.68rem;color:var(--text-muted)">sec</span>
+          </div>
+          <div class="comp-row">
+            <label>FPS:</label>
+            <select id="compFps">
+              <option value="24">24</option>
+              <option value="30" selected>30</option>
+              <option value="60">60</option>
+            </select>
+          </div>
+        </div>
+        <div style="padding:0.5rem 0.6rem; border-bottom: 1px solid var(--border)">
+          <h4 style="font-size:0.72rem;color:var(--accent);margin-bottom:0.35rem">Source Video (optional)</h4>
+          <label class="small-btn" style="display:inline-block;cursor:pointer;padding:0.3rem 0.6rem;font-size:0.75rem">
+            Open Video <input type="file" id="fileInputVideo" accept="video/*" style="display:none">
+          </label>
+          <div id="videoInfo" style="font-size:0.7rem;color:var(--text-muted);margin-top:0.3rem"></div>
+        </div>
+        <div style="padding:0.5rem 0.6rem">
+          <h4 style="font-size:0.72rem;color:var(--accent);margin-bottom:0.35rem">Add Layers</h4>
+          <div style="display:flex;gap:0.3rem;flex-wrap:wrap">
+            <button class="small-btn" id="btnAddText">+ Text</button>
+            <button class="small-btn" id="btnAddColor">+ Color</button>
+            <label class="small-btn" style="cursor:pointer">+ Image <input type="file" id="fileInputImage" accept="image/*" style="display:none"></label>
+            <label class="small-btn" style="cursor:pointer">+ Audio <input type="file" id="fileInputAudio" accept="audio/*" style="display:none"></label>
+          </div>
+          <h4 style="font-size:0.72rem;color:var(--accent);margin:0.5rem 0 0.35rem 0">Add from a folder</h4>
+          <div style="display:flex;gap:0.3rem;flex-wrap:wrap">
+            <button class="small-btn" id="btnBrowseAudio">Browse Audio</button>
+            <button class="small-btn" id="btnBrowseImage">Browse Image</button>
+            <button class="small-btn" id="btnBrowseVideo">Browse Video</button>
+          </div>
+          <div id="projBrowsePanel" style="display:none;margin-top:0.4rem;max-height:200px;overflow-y:auto;border:1px solid var(--border);border-radius:4px;background:var(--bg)"></div>
+        </div>
+      </div>
+
+      <!-- Layers tab -->
+      <div class="left-content" id="ltab-layers">
+        <div style="padding:0.35rem 0.6rem;display:flex;gap:0.25rem;border-bottom:1px solid var(--border);flex-wrap:wrap">
+          <button class="small-btn" id="btnAddText2">+ Text</button>
+          <button class="small-btn" id="btnAddColor2">+ Color</button>
+          <label class="small-btn" style="cursor:pointer">+ Image <input type="file" class="addImageInput" accept="image/*" style="display:none"></label>
+          <label class="small-btn" style="cursor:pointer">+ Audio <input type="file" class="addAudioInput" accept="audio/*" style="display:none"></label>
+          <button class="small-btn" id="btnMoveUp" title="Move up">&#9650;</button>
+          <button class="small-btn" id="btnMoveDown" title="Move down">&#9660;</button>
+          <button class="small-btn" id="btnDelLayer" style="color:var(--red)">Del</button>
+        </div>
+        <div class="layer-list" id="layerList">
+          <div class="fb-empty">No layers yet. Add text, images, or audio above.</div>
+        </div>
+      </div>
+
+      <!-- Projects tab (save/load) -->
+      <div class="left-content" id="ltab-projects">
+        <div style="padding:0.5rem 0.6rem">
+          <h4 style="font-size:0.72rem;color:var(--accent);margin-bottom:0.35rem">Folder</h4>
+          <select id="vidProjSelect" style="width:100%;margin-bottom:0.4rem"></select>
+          <h4 style="font-size:0.72rem;color:var(--accent);margin-bottom:0.35rem">Save</h4>
+          <div style="display:flex;gap:0.3rem;margin-bottom:0.3rem">
+            <input type="text" id="vidProjSaveName" placeholder="my_trailer" style="flex:1;padding:0.25rem;border:1px solid var(--border);color:var(--text);border-radius:3px">
+            <button class="small-btn" id="btnVidProjSave">Save</button>
+          </div>
+          <div id="vidProjSaveStatus" style="font-size:0.72rem;color:var(--accent-glow);min-height:1rem"></div>
+          <hr style="border-color:#333;margin:0.4rem 0">
+          <h4 style="font-size:0.72rem;color:var(--accent);margin-bottom:0.35rem">Open</h4>
+          <div id="vidProjFileList" style="max-height:300px;overflow-y:auto"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: Preview -->
+    <div class="panel-center">
+      <div class="preview-container" id="previewContainer">
+        <video id="srcVideo" crossorigin="anonymous" preload="auto"></video>
+        <canvas id="previewCanvas"></canvas>
+        <div class="drop-overlay" id="dropOverlay"><span>Drop media here</span></div>
+        <div class="no-video-msg" id="noVideoMsg" style="display:none">
+          <div class="big-icon">&#127916;</div>
+          <p>Add layers or drop media to get started</p>
+          <span class="hint">Supports video, images, and audio</span>
+        </div>
+      </div>
+      <div class="playback-bar">
+        <button id="btnPrev" title="Previous frame">&laquo;</button>
+        <button id="btnPlay" title="Play/Pause">&#9654;</button>
+        <button id="btnNext" title="Next frame">&raquo;</button>
+        <span class="time-display" id="timeDisplay">0:00.00 / 0:10</span>
+        <button id="btnScreenshot" title="Save current frame as PNG" style="margin-left:0.3rem">&#128247;</button>
+        <span style="flex:1"></span>
+        <label style="font-size:0.72rem;color:var(--text-muted)">Speed:</label>
+        <select class="speed-select" id="speedSelect">
+          <option value="0.25">0.25x</option>
+          <option value="0.5">0.5x</option>
+          <option value="1" selected>1x</option>
+          <option value="1.5">1.5x</option>
+          <option value="2">2x</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- TIMELINE -->
+    <div class="tl-resize-handle" id="tlResizeHandle"></div>
+    <div class="timeline-panel" id="timelinePanel">
+      <div class="timeline-track" id="timeline">
+        <div class="tl-trim-region" id="tlTrimStart" style="left:0;width:0"></div>
+        <div class="tl-trim-region" id="tlTrimEnd" style="right:0;width:0"></div>
+        <div class="tl-progress" id="tlProgress"></div>
+        <div class="tl-playhead" id="tlPlayhead" style="left:0"></div>
+      </div>
+      <div class="timeline-info">
+        <span>Time: <b id="timePos">0:00</b></span>
+        <span>Duration: <b id="durationDisplay">0:10</b></span>
+        <span id="audioIndicator" style="display:none">Audio: <b id="audioCount">0</b> tracks</span>
+        <span style="flex:1"></span>
+        <span style="display:flex;align-items:center;gap:0.3rem">
+          <label style="font-size:0.65rem;color:var(--text-muted)">Track Zoom:</label>
+          <input type="range" id="tlZoom" min="0.5" max="4" step="0.25" value="1" style="width:80px;height:14px">
+          <span id="tlZoomVal" style="font-size:0.65rem;color:var(--accent-glow);min-width:28px">1.0x</span>
+        </span>
+      </div>
+    </div>
+
+    <!-- RIGHT: Properties + Export -->
+    <div class="panel-right">
+      <div class="panel-header"><span>Properties</span></div>
+      <div class="props-scroll" id="propsPanel">
+        <div class="fb-empty">Select a layer to edit</div>
+      </div>
+      <div class="export-section">
+        <h3>Export</h3>
+        <div class="export-row">
+          <label>Format:</label>
+          <select id="exportFmt">
+            <option value="mp4">MP4</option>
+            <option value="webm">WebM</option>
+            <option value="mkv">MKV</option>
+            <option value="ogv">OGV (for Godot)</option>
+            <option value="gif">Animated GIF</option>
+            <option value="frame">Still Frame (PNG)</option>
+          </select>
+        </div>
+        <div class="export-row">
+          <label>Scale:</label>
+          <select id="exportScale">
+            <option value="1">Original</option>
+            <option value="0.5">50%</option>
+            <option value="0.25">25%</option>
+          </select>
+        </div>
+        <div class="export-row" id="gifFpsRow" style="display:none">
+          <label>GIF FPS:</label>
+          <select id="gifFps">
+            <option value="10">10</option>
+            <option value="15" selected>15</option>
+            <option value="20">20</option>
+            <option value="30">30</option>
+          </select>
+        </div>
+        <button class="btn-export" id="btnExport">Export</button>
+        <div class="export-progress" id="exportProgress"><div class="bar" id="exportBar"></div></div>
+        <div class="export-status" id="exportStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="video.js"></script>
+</body>
+</html>

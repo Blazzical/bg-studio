@@ -22,10 +22,13 @@ import { loadImage, makeWork } from './engine/image.js';
 import { serializeLayer, deserializeLayer as _deserializeLayer } from './engine/serialize.js';
 import { addHistory, trimHistory, historyMax as historyMaxSetting, clampHistoryMax, HISTORY_LS } from './engine/history.js';
 import { drawLayer, NO_ANIM } from './engine/render.js';
+import { initNav } from './engine/nav.js';
+import { boxLayers, isUnused, boxesFromImgflip, imgflipPageMeme } from './engine/meme-boxes.js';
 
 // The engine takes the id allocator explicitly — each document owns its counter.
 const deserializeLayer = (o) => _deserializeLayer(o, uid);
 
+initNav('editor', { get: () => renderToBlob(), add: (blob, name) => blobToLayer(blob, name) });
 initMobileShell();
 
 // ---------- State ----------
@@ -2298,6 +2301,8 @@ function bindText(id, fn) {
     if (l.autoFit) document.getElementById('text-size').value = Math.round(l.fontSize);
   });
 }
+// An untouched caption box is replaced by what you type, not added to.
+document.getElementById('text-value').addEventListener('focus', e => { const l = selected(); if (l && isUnused(l)) e.target.select(); });
 bindText('text-value', (l, t) => { reflowCharStyles(l, l.text, t.value); l.text = t.value; });
 bindText('text-size', (l, t) => { if (!l.autoFit) l.fontSize = clampInt(t.value, 6, 400); });
 bindText('text-maxlines', (l, t) => { l.maxLines = clampInt(t.value, 1, 12); document.getElementById('text-maxlines-val').textContent = l.maxLines; });
@@ -2754,9 +2759,17 @@ function memeSrc(it) {
   if (it.blob) return URL.createObjectURL(it.blob);
   return proxied(it.url);
 }
+// Searchable text: the name plus everything else people call it.
+const memeFind = m => (m._find ??= [m.name, ...(m.aliases || [])].join('\n').toLowerCase());
+const memeKey = s => s.toLowerCase().replace(/\b(memes?|template|blank|empty)\b/g, '').replace(/[^a-z0-9]/g, '');
+// The bundled template known by this name, if we have it.
+function bundledNamed(name) {
+  const k = memeKey(name);
+  return (memeLib.bundled || []).find(m => [m.name, ...(m.aliases || [])].some(a => memeKey(a) === k));
+}
 function memeItems() {
-  const b = (memeLib.bundled || []).map(m => ({ kind: 'bundled', name: m.name, file: m.file }));
-  const mine = memeLib.mine.map(r => ({ kind: 'mine', id: r.id, name: r.name, blob: r.blob, url: r.url, type: r.type || 'meme', thumb: r.thumb, scene: r.scene, at: r.at }));
+  const b = (memeLib.bundled || []).map(m => ({ kind: 'bundled', name: m.name, file: m.file, boxes: m.boxes, find: memeFind(m) }));
+  const mine = memeLib.mine.map(r => ({ kind: 'mine', id: r.id, name: r.name, blob: r.blob, url: r.url, boxes: r.boxes, type: r.type || 'meme', thumb: r.thumb, scene: r.scene, at: r.at }));
   const uploads = mine.filter(m => m.type === 'meme');       // My library = uploads + imgflip
   const stickers = mine.filter(m => m.type === 'sticker');   // saved layer stickers
   const templates = mine.filter(m => m.type === 'template'); // saved whole scenes
@@ -2770,7 +2783,7 @@ function memeItems() {
   else if (memeLib.tab === 'templates') items = templates;
   else if (memeLib.tab === 'history') items = history;
   else items = b.concat(mine.filter(m => m.type !== 'history'));   // "all"
-  if (memeLib.q) { const q = memeLib.q.toLowerCase(); items = items.filter(i => i.name.toLowerCase().includes(q)); }
+  if (memeLib.q) { const q = memeLib.q.toLowerCase(); items = items.filter(i => (i.find || i.name.toLowerCase()).includes(q)); }
   return items;
 }
 function renderMemeGrid() {
@@ -2812,8 +2825,18 @@ async function addMemeToCanvas(it) {
   try {
     const blob = it.blob || await fetch(memeSrc(it)).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.blob(); });
     await blobToLayer(blob, it.name);
+    // Templates open with their captions in place. Your own uploads stay plain pictures.
+    if (it.kind === 'bundled' || it.url) addCaptions(it.boxes || bundledNamed(it.name)?.boxes);
     closeMemeModal();
   } catch (err) { console.error(err); flashToast('Could not load “' + it.name + '”'); }
+}
+function addCaptions(boxes) {
+  const added = boxLayers(boxes, selected()).map(l => ({ ...l, id: uid() }));
+  for (const l of added) { measureText(l); state.layers.push(l); }
+  const style = lastTextStyle;        // opening a meme shouldn't change what "Add text" looks like
+  selectLayer(added[0].id);
+  lastTextStyle = style;
+  if (!isPhone()) document.getElementById('text-value').focus();
 }
 function setMemeTab(tab) {
   memeLib.tab = tab;
@@ -2840,17 +2863,44 @@ document.getElementById('meme-upload').addEventListener('change', async (e) => {
   flashToast('Added to your library');
 });
 document.getElementById('meme-import-imgflip').addEventListener('click', async () => {
-  flashToast('Importing imgflip templates…');
-  let list;
-  try { list = await fetch(proxied('https://api.imgflip.com/get_memes')).then(r => r.json()).then(d => d.data.memes); }
-  catch { flashToast('imgflip import needs the local server (serve.py) running'); return; }
-  await loadMine();
-  const have = new Set(memeLib.mine.map(m => m.name.toLowerCase()));
-  let n = 0;
-  for (const m of list) { if (have.has(m.name.toLowerCase())) continue; await idbAdd({ name: m.name, url: m.url }); n++; }
-  await loadMine(); setMemeTab('mine');
-  flashToast('Imported ' + n + ' imgflip templates');
+  const btn = document.getElementById('meme-import-imgflip');
+  if (btn.disabled) return;
+  btn.disabled = true;
+  flashToast('Looking for new imgflip templates…');
+  try { await importImgflip(); }
+  catch (e) { console.error(e); flashToast('imgflip import needs the local server (serve.py) and the internet'); }
+  finally { btn.disabled = false; }
 });
+
+// This month's popular templates that aren't in either library yet, with their caption boxes.
+const IMGFLIP_PAGES = 5;
+async function importImgflip() {
+  const text = async path => {
+    const r = await fetch(proxied('https://imgflip.com/' + path));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return r.text();
+  };
+  await loadBundled(); await loadMine();
+  const have = new Set(memeLib.mine.map(m => memeKey(m.name)));
+  const fresh = [];
+  for (let p = 1; p <= IMGFLIP_PAGES; p++) {
+    const page = new DOMParser().parseFromString(await text('memetemplates?page=' + p), 'text/html');
+    for (const a of page.querySelectorAll('.mt-title a[href^="/meme/"]')) {
+      const name = a.textContent.trim(), path = a.getAttribute('href').slice(6);
+      if (have.has(memeKey(name)) || bundledNamed(name)) continue;
+      have.add(memeKey(name)); fresh.push({ name, path });
+    }
+  }
+  let n = 0;
+  for (const f of fresh) {
+    flashToast(`Adding ${++n} of ${fresh.length}: ${f.name}`);
+    const m = imgflipPageMeme(await text('memegenerator/' + f.path), f.path);
+    if (!m || m.safe_for_work === 'no') continue;
+    await idbAdd({ name: f.name, url: `https://i.imgflip.com/${Number(m.id).toString(36)}.${m.file_type}`, boxes: boxesFromImgflip(m) });
+  }
+  await loadMine(); setMemeTab('mine');
+  flashToast(n ? `Added ${n} new templates` : 'You already have all the popular ones');
+}
 
 function bgDataURL() {
   if (!state.bg || !state.bg.img) return null;
@@ -3013,7 +3063,9 @@ document.getElementById('meme-clear-history').addEventListener('click', clearHis
 function renderToBlob() {
   const off = document.createElement('canvas');
   off.width = state.w; off.height = state.h;
-  composite(off.getContext('2d'));
+  const all = state.layers;
+  state.layers = all.filter(l => !isUnused(l));   // caption boxes nobody typed in
+  try { composite(off.getContext('2d')); } finally { state.layers = all; }
   return new Promise(res => off.toBlob(res, 'image/png'));
 }
 
@@ -3542,7 +3594,7 @@ document.getElementById('inspect-clear-fmt').addEventListener('click', () => {
 
 // ---------- Build stamp ----------
 // Bump this on every change so the bottom-right label proves which app.js is live.
-const BUILD = 'build 2026-10-25 · r31 · instant bg removal';
+const BUILD = 'build 2026-12-16 · r32 · caption boxes';
 (function stampBuild() {
   const el = document.createElement('div');
   el.id = 'build-stamp';

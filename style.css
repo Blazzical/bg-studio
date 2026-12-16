@@ -413,3 +413,6 @@ body.m-phone .meme-cell img { height: 92px; }
 body.m-phone .font-row .fname { width: 110px; }
 /* Combiner / Graphs stage: fit the canvas into whatever the sheet leaves. */
 body.m-phone main.stage canvas { margin: 10px auto; max-width: calc(100% - 20px); max-height: calc(100% - 50px); }
+
+/* "Send to" picker in the top bar (engine/nav.js) */
+.nav-send { width: auto; padding: 5px 6px; font-size: 12px; }

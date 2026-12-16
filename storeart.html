@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BG Studio — Store art</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="alternate icon" href="/favicon.ico" />
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#ff7a1a" />
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="media.css" />
+<link rel="stylesheet" href="storeart.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">🎮 BG&nbsp;Studio <span class="sub">store and social art</span></div>
+    <div class="top-actions"></div>
+  </header>
+
+  <div class="capsule-app">
+    <!-- LEFT: File Browser -->
+    <div class="panel-left">
+      <div class="panel-header">
+        <span>Source Images</span>
+        <select id="projectSelect"></select>
+      </div>
+      <div class="browser-toolbar">
+        <button id="btnUp" title="Go up one level">Up</button>
+        <span class="path-display" id="pathDisplay">/</span>
+        <button id="btnNewFolder" title="Create folder">+ Folder</button>
+          <label class="small-btn" style="cursor:pointer;margin:0">Open… <input type="file" id="fileOpen" accept="image/*" style="display:none"></label>
+      </div>
+      <div class="file-browser" id="fileBrowser">
+        <div class="fb-empty">Pick a folder to browse</div>
+      </div>
+    </div>
+
+    <!-- CENTER: Canvas Viewport -->
+    <div class="panel-center">
+      <div class="viewport-toolbar">
+        <button id="btnFit" title="Fit to viewport">Fit</button>
+        <button id="btn100" title="Zoom 100%">1:1</button>
+        <button id="btnZoomIn">+</button>
+        <button id="btnZoomOut">-</button>
+        <span class="zoom-display" id="zoomDisplay">100%</span>
+        <span style="flex:1"></span>
+        <label>Mode:</label>
+        <button id="btnModePan" class="active">Pan</button>
+        <button id="btnModeCrop">Crop</button>
+        <button id="btnResetCrop">Reset</button>
+      </div>
+      <div class="viewport-container" id="viewport">
+        <canvas id="mainCanvas"></canvas>
+        <div class="drop-overlay" id="dropOverlay"><span>Drop image here</span></div>
+        <div class="drop-placeholder" id="dropPlaceholder">
+          <div class="big-icon">&#x1f3a8;</div>
+          <p>Drop an image here or select from the browser</p>
+          <span class="hint">Supports PNG, JPG, GIF, WebP, SVG, BMP</span>
+        </div>
+      </div>
+      <div class="crop-info" id="cropInfo">
+        <span>Crop: <b id="cropX">0</b>,<b id="cropY">0</b> &mdash; <b id="cropW">0</b>x<b id="cropH">0</b></span>
+        <span>Target: <b id="targetSize">920x430</b></span>
+        <span>Scale: <b id="scaleRatio">-</b></span>
+      </div>
+      <div class="image-info-bar" id="imageInfoBar">
+        <span id="infoFile">No image loaded</span>
+        <span id="infoDims"></span>
+        <span id="infoFormat"></span>
+      </div>
+    </div>
+
+    <!-- RIGHT: Tabbed Panel -->
+    <div class="panel-right">
+      <div class="right-tabs">
+        <button class="right-tab active" data-tab="presets">Presets</button>
+        <button class="right-tab" data-tab="layers">Layers</button>
+        <button class="right-tab" data-tab="projects">Save / open</button>
+      </div>
+
+      <!-- PRESETS TAB -->
+      <div class="tab-content active" id="tab-presets">
+        <div class="preset-list" id="presetList">
+          <div class="preset-group">
+            <div class="preset-group-label">Store Page — Capsule Images</div>
+            <div class="preset-item" data-name="header_capsule" data-w="920" data-h="430" data-fmt="jpg">
+              <span class="preset-check" id="check-header_capsule"></span>
+              <span>Header Capsule</span>
+              <span class="preset-dims">920x430</span>
+            </div>
+            <div class="preset-where">Store page top, Daily Deals, Big Picture</div>
+            <div class="preset-item" data-name="small_capsule" data-w="462" data-h="174" data-fmt="png">
+              <span class="preset-check" id="check-small_capsule"></span>
+              <span>Small Capsule</span>
+              <span class="preset-dims">462x174</span>
+            </div>
+            <div class="preset-where">Search results, top sellers, new releases</div>
+            <div class="preset-item" data-name="main_capsule" data-w="1232" data-h="706" data-fmt="jpg">
+              <span class="preset-check" id="check-main_capsule"></span>
+              <span>Main Capsule</span>
+              <span class="preset-dims">1232x706</span>
+            </div>
+            <div class="preset-where">Steam homepage carousel</div>
+            <div class="preset-item" data-name="vertical_capsule" data-w="748" data-h="896" data-fmt="jpg">
+              <span class="preset-check" id="check-vertical_capsule"></span>
+              <span>Vertical Capsule</span>
+              <span class="preset-dims">748x896</span>
+            </div>
+            <div class="preset-where">Seasonal sales, front page</div>
+          </div>
+          <div class="preset-group">
+            <div class="preset-group-label">Library Assets</div>
+            <div class="preset-item" data-name="library_capsule" data-w="600" data-h="900" data-fmt="png">
+              <span class="preset-check" id="check-library_capsule"></span>
+              <span>Library Capsule</span>
+              <span class="preset-dims">600x900</span>
+            </div>
+            <div class="preset-where">Primary library image</div>
+            <div class="preset-item" data-name="library_header" data-w="920" data-h="430" data-fmt="png">
+              <span class="preset-check" id="check-library_header"></span>
+              <span>Library Header</span>
+              <span class="preset-dims">920x430</span>
+            </div>
+            <div class="preset-where">Recent Games section</div>
+            <div class="preset-item" data-name="library_hero" data-w="3840" data-h="1240" data-fmt="png" data-safe-x="1490" data-safe-y="430" data-safe-w="860" data-safe-h="380">
+              <span class="preset-check" id="check-library_hero"></span>
+              <span>Library Hero</span>
+              <span class="preset-dims">3840x1240</span>
+            </div>
+            <div class="preset-where">Top of library detail page</div>
+            <div class="preset-item" data-name="library_logo" data-w="1280" data-h="720" data-fmt="png">
+              <span class="preset-check" id="check-library_logo"></span>
+              <span>Library Logo</span>
+              <span class="preset-dims">1280x720</span>
+            </div>
+            <div class="preset-where">Overlaid on hero image (transparent PNG)</div>
+          </div>
+          <div class="preset-group">
+            <div class="preset-group-label">Icons</div>
+            <div class="preset-item" data-name="app_icon" data-w="184" data-h="184" data-fmt="jpg">
+              <span class="preset-check" id="check-app_icon"></span>
+              <span>App Icon</span>
+              <span class="preset-dims">184x184</span>
+            </div>
+            <div class="preset-where">Library list, chat, notifications, Steam Deck</div>
+            <div class="preset-item" data-name="shortcut_icon" data-w="512" data-h="512" data-fmt="png">
+              <span class="preset-check" id="check-shortcut_icon"></span>
+              <span>Shortcut Icon</span>
+              <span class="preset-dims">512x512</span>
+            </div>
+            <div class="preset-where">Desktop shortcuts</div>
+          </div>
+          <div class="preset-group">
+            <div class="preset-group-label">Developer/Publisher Page</div>
+            <div class="preset-item" data-name="company_logo" data-w="184" data-h="184" data-fmt="png">
+              <span class="preset-check" id="check-company_logo"></span>
+              <span>Company Logo</span>
+              <span class="preset-dims">184x184</span>
+            </div>
+            <div class="preset-where">Brand identity across Steam</div>
+            <div class="preset-item" data-name="dev_background" data-w="1500" data-h="220" data-fmt="jpg">
+              <span class="preset-check" id="check-dev_background"></span>
+              <span>Dev Background</span>
+              <span class="preset-dims">1500x220</span>
+            </div>
+            <div class="preset-where">Header background, keep dark/subtle</div>
+          </div>
+          <div class="preset-group">
+            <div class="preset-group-label">Optional / Nice-to-Have</div>
+            <div class="preset-item" data-name="page_background" data-w="1438" data-h="810" data-fmt="jpg">
+              <span class="preset-check" id="check-page_background"></span>
+              <span>Page Background</span>
+              <span class="preset-dims">1438x810</span>
+            </div>
+            <div class="preset-where">Store page background</div>
+            <div class="preset-item" data-name="bundle_header" data-w="707" data-h="232" data-fmt="jpg">
+              <span class="preset-check" id="check-bundle_header"></span>
+              <span>Bundle Header</span>
+              <span class="preset-dims">707x232</span>
+            </div>
+            <div class="preset-where">Bundle promo header</div>
+          </div>
+          <div class="preset-group">
+            <div class="preset-group-label">Screenshots</div>
+            <div class="preset-item" data-name="screenshot" data-w="1920" data-h="1080" data-fmt="png">
+              <span class="preset-check" id="check-screenshot"></span>
+              <span>Screenshot (16:9)</span>
+              <span class="preset-dims">1920x1080</span>
+            </div>
+            <div class="preset-where">Store page screenshots (min 5 required)</div>
+          </div>
+          <div class="preset-group">
+            <div class="preset-group-label">Trailers</div>
+            <div class="preset-item" data-name="trailer_thumb" data-w="1920" data-h="1080" data-fmt="jpg">
+              <span class="preset-check" id="check-trailer_thumb"></span>
+              <span>Trailer Thumbnail</span>
+              <span class="preset-dims">1920x1080</span>
+            </div>
+            <div class="preset-where">Trailer thumbnail on store page</div>
+          </div>
+          <div class="preset-group">
+            <div class="preset-group-label">Social</div>
+            <div class="preset-item" data-name="social_square" data-w="1080" data-h="1080" data-fmt="jpg">
+              <span class="preset-check" id="check-social_square"></span>
+              <span>Square post</span>
+              <span class="preset-dims">1080x1080</span>
+            </div>
+            <div class="preset-where">Instagram, Facebook</div>
+            <div class="preset-item" data-name="social_portrait" data-w="1080" data-h="1350" data-fmt="jpg">
+              <span class="preset-check" id="check-social_portrait"></span>
+              <span>Portrait post</span>
+              <span class="preset-dims">1080x1350</span>
+            </div>
+            <div class="preset-where">Instagram, Facebook</div>
+            <div class="preset-item" data-name="social_story" data-w="1080" data-h="1920" data-fmt="jpg">
+              <span class="preset-check" id="check-social_story"></span>
+              <span>Story / reel cover</span>
+              <span class="preset-dims">1080x1920</span>
+            </div>
+            <div class="preset-where">Instagram, Facebook, TikTok</div>
+            <div class="preset-item" data-name="social_link" data-w="1200" data-h="630" data-fmt="jpg">
+              <span class="preset-check" id="check-social_link"></span>
+              <span>Link preview</span>
+              <span class="preset-dims">1200x630</span>
+            </div>
+            <div class="preset-where">The picture shown when a page is shared</div>
+            <div class="preset-item" data-name="youtube_thumb" data-w="1280" data-h="720" data-fmt="jpg">
+              <span class="preset-check" id="check-youtube_thumb"></span>
+              <span>YouTube thumbnail</span>
+              <span class="preset-dims">1280x720</span>
+            </div>
+            <div class="preset-where">YouTube</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAYERS TAB -->
+      <div class="tab-content" id="tab-layers">
+        <div class="layers-toolbar">
+          <button class="small-btn" id="btnAddColor" title="Add color/gradient layer">+ Color</button>
+          <button class="small-btn" id="btnAddText" title="Add text layer">+ Text</button>
+          <button class="small-btn" id="btnLayerUp" title="Move layer up">&uarr;</button>
+          <button class="small-btn" id="btnLayerDown" title="Move layer down">&darr;</button>
+          <button class="small-btn" id="btnLayerDel" title="Delete layer">Del</button>
+        </div>
+        <div class="layer-list" id="layerList"></div>
+        <div class="layer-props" id="layerProps" style="display:none"></div>
+      </div>
+
+      <!-- PROJECTS TAB (save/load) -->
+      <div class="tab-content" id="tab-projects">
+        <div style="padding:0.5rem">
+          <h4 style="margin:0 0 0.5rem 0;color:var(--accent-glow)">Save</h4>
+          <div class="export-row">
+            <label>Name:</label>
+            <input type="text" id="projSaveName" placeholder="my_header_layout" style="flex:1">
+          </div>
+          <button class="small-btn" id="btnProjSave" style="width:100%;margin:0.3rem 0">Save</button>
+          <div id="projSaveStatus" style="font-size:0.78rem;color:var(--accent-glow);min-height:1.2rem"></div>
+          <hr style="border-color:#333;margin:0.5rem 0">
+          <h4 style="margin:0 0 0.5rem 0;color:var(--accent-glow)">Open</h4>
+          <div id="projFileList" style="max-height:300px;overflow-y:auto"></div>
+        </div>
+      </div>
+
+      <!-- EXPORT (always visible) -->
+      <div class="export-section">
+        <h3>Export</h3>
+        <div class="export-row">
+          <label>Folder:</label>
+          <input type="text" id="exportDir" value="store_art" placeholder="inside the folder on the left">
+        </div>
+        <div class="export-row">
+          <label>Name:</label>
+          <input type="text" id="exportName" value="header_capsule" placeholder="filename">
+        </div>
+        <div class="export-row">
+          <label>Fmt:</label>
+          <select id="exportFmt">
+            <option value="png">PNG</option>
+            <option value="jpg" selected>JPG</option>
+          </select>
+          <span id="exportSize" style="font-size:0.78rem;color:var(--accent-glow);margin-left:0.5rem">920x430</span>
+        </div>
+        <button class="btn-export" id="btnExport" disabled>Export</button>
+        <button class="small-btn" id="btnDownload" style="width:100%;margin-top:0.3rem" disabled>Download instead</button>
+          <div class="export-status" id="exportStatus"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Folder Modal -->
+  <div class="modal-overlay" id="mkdirModal">
+    <div class="modal-box">
+      <h3>Create Folder</h3>
+      <input type="text" id="mkdirInput" placeholder="folder name, e.g. steam_store_page_images">
+      <div class="modal-actions">
+        <button id="mkdirCancel">Cancel</button>
+        <button class="primary" id="mkdirOk">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="storeart.js"></script>
+</body>
+</html>

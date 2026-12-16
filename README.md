@@ -1,14 +1,25 @@
-# 🪄 BG Studio — local meme generator + background remover
+# 🪄 BG Studio — local media multi-tool
 
-A self-hosted, fully local image editor. Like imgflip's meme generator, but it
-runs on **your** machine and can **remove the background** from any image layer.
+Memes, GIFs, video, store art and graphs, all made on **your** machine.
+
+| Tool | For |
+|------|-----|
+| **Memes** | Image editor with a 989-template meme library and background removal |
+| **GIF** | Animated GIFs |
+| **Video** | Short movies: text, pictures, colour and sound on a timeline, with animated entrances and exits |
+| **Store art** | Steam capsules and social images, cropped and sized from presets |
+| **Combiner** | Stitch images together |
+| **Graphs** | Charts |
+
+**Send to…** in the top bar passes your picture from one tool to another.
 
 Nothing leaves your computer: background removal runs entirely in your browser
 (ONNX models on WebGPU, or WASM on every CPU core when there's no GPU). The only
 network calls are one-time downloads of the model and its runtime on first use (then
-they're cached by the browser and work offline).
+they're cached by the browser and work offline), Google Fonts if you pick one, and
+imgflip if you press *Latest from imgflip*.
 
-It's just static files (`index.html` + `app.js` + `style.css`) served by a tiny
+It's just static files served by a tiny
 Python script bound to `127.0.0.1`, so there's no build step and no server to trust.
 
 ---
@@ -137,6 +148,10 @@ cd bg-studio
 
 ## What you can do
 
+- **Meme library** — 989 templates, searchable by any of their common names. Each opens
+  with its captions already in the right place and style: just type. Boxes you leave
+  alone are left out of the export. **Latest from imgflip** fetches new ones. See
+  [MEME-LIBRARY.md](MEME-LIBRARY.md).
 - **Background image** — upload a base image (the canvas auto-sizes to it), or set a
   solid fill / transparent canvas and build from scratch.
   - **Big images fit on screen without losing pixels.** A canvas sized to a
@@ -216,6 +231,22 @@ cd bg-studio
   - Stored in your browser's IndexedDB alongside templates — local, like everything else.
   - Autosaves even if the clipboard write itself is blocked by the browser.
 
+## Video
+
+- Layers (text, picture, colour, sound, plus an optional source video) sit on a timeline.
+- Export **MP4**, **WebM**, **OGV** (Godot), **GIF** or a single **PNG** frame. WebM, GIF
+  and PNG can have a transparent background. MP4 and OGV need
+  [ffmpeg](https://ffmpeg.org/) on your PATH; the rest don't.
+
+## Store art
+
+- Pick a Steam or social preset, crop, add text, then save or download. Saved exports
+  land in `store_art/` inside the chosen folder.
+
+**Folders:** Video and Store art can browse folders on your PC. Choose *＋ Add a folder…*
+in the folder list. Saved projects go in that folder's `.editor/`, so they travel with
+the game they belong to. Only folders you add can be read or written.
+
 ## Tips / shortcuts
 
 - Drag a layer to move; corner squares to scale; top circle to rotate.
@@ -242,9 +273,13 @@ cd bg-studio
 | File | Role |
 |------|------|
 | `index.html` | UI shell |
-| `app.js` | All the editor logic (canvas compositing, layers, brush, tables, export) |
+| `app.js` | The meme/image editor (canvas compositing, layers, brush, tables, export) |
+| `gif.*`, `video.*`, `storeart.*`, `combiner.*`, `graphs.*` | The other tools, one page each |
+| `engine/` | Code the tools share |
+| `memes/` | The template library |
 | `style.css` | Dark theme |
 | `serve.py` | Tiny no-cache static server bound to `127.0.0.1` (cross-platform) |
+| `tools/media_api.py` | Folder access and ffmpeg for Video and Store art, through `serve.py` |
 | `start.sh` / `start.bat` | Launchers (serve + open browser) |
 | `install.sh` / `install.ps1` | Optional setup: menu entry + autostart (per-user, no admin) |
 | `install.bat` | Double-click Windows installer — runs `install.ps1` with a per-process policy bypass |

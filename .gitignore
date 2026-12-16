@@ -25,3 +25,9 @@ android/.gradle/
 android/local.properties
 *.keystore
 *.jks
+
+# Meme catalogue cache
+memes/.cache/
+
+# Folders added in Video and Store art (per machine)
+media-folders.json

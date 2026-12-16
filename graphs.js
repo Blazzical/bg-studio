@@ -21,6 +21,7 @@
 //                   slice (by category row), separate from the series colours
 
 import { paintFill, FILL_STYLES } from './engine/fills.js';
+import { initNav } from './engine/nav.js';
 import { initMobileShell } from './engine/mobile-shell.js';
 import { addImageHistory } from './engine/history.js';
 
@@ -1160,4 +1161,5 @@ setType('venn');
 // Web fonts (Impact etc. are local, but a slow first paint can miss them) — redraw once ready.
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(layoutAndDraw);
 
+initNav('graphs', { get: toBlob });
 initMobileShell();

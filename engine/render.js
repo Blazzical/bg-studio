@@ -5,7 +5,7 @@
 //
 // Selection handles and other editor chrome deliberately live above this, in the
 // caller — so an exported frame can never contain them.
-import { drawTextHighlight, measureChars, charFont, sameDraw, lineHeight } from './text.js';
+import { drawTextHighlight, textTop, textLeft, measureChars, charFont, sameDraw, lineHeight } from './text.js';
 import { vectorPath, isClosedVec } from './vector.js';
 import { paintFill } from './fills.js';
 import { drawTable } from './table.js';
@@ -143,7 +143,6 @@ export function drawLayerRaw(c, l, anim = NO_ANIM, alpha = l.opacity * anim.opac
     const lines = l._lines || [];
     const lineHs = l._lineHs || lines.map(ln => lineHeight(ln, l.fontSize));
     const totalH = lineHs.reduce((a, b) => a + b, 0);
-    const maxW = l._maxW || 1;
     if (l.hlOn) drawTextHighlight(c, l, lines, lineHs, align);
     // textClip < 1 reveals only the first N% of the layer's characters (a typing
     // effect). Counted across the whole layer, not per line, so the reveal runs
@@ -151,13 +150,13 @@ export function drawLayerRaw(c, l, anim = NO_ANIM, alpha = l.opacity * anim.opac
     const totalChars = lines.reduce((a, ln) => a + ln.length, 0);
     const shown = anim.textClip >= 1 ? Infinity : Math.floor(totalChars * anim.textClip);
     let seen = 0;
-    let top = -totalH / 2;
+    let top = textTop(l, totalH);
     lines.forEach((ln, i) => {
       const lh = lineHs[i];
       const y = top + lh / 2;               // baseline centre for this line
       top += lh;
       const lineW = ln.length ? measureChars(l.fontSize, ln, 0, ln.length) : 0;
-      let x = align === 'left' ? -maxW / 2 : align === 'right' ? maxW / 2 - lineW : -lineW / 2;
+      let x = textLeft(l, lineW, align);
       let idx = 0;
       while (idx < ln.length) {
         const d = ln[idx]; let j = idx, s = '';

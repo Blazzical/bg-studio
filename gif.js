@@ -23,6 +23,7 @@ import { computeAnim, ANIM_TYPES, EASINGS } from './engine/anim.js';
 import { loadImage, makeWork } from './engine/image.js';
 import { serializeLayer } from './engine/serialize.js';
 import { addImageHistory } from './engine/history.js';
+import { initNav } from './engine/nav.js';
 
 // ---------- State ----------
 const canvas = document.getElementById('stage');
@@ -1378,3 +1379,8 @@ const BUILD = 'gif editor · build 2026-07-18 · r3 · import GIF/video/images';
 // Exposed for the verification harness — module scope is otherwise unreachable
 // from the page, which makes the editor impossible to drive in a browser test.
 window.__gif = { doc, renderFrame, frameStarts, totalDur, curFrame: () => curFrame(), celAt, addText, addFrame };
+
+initNav('gif', {
+  get: () => new Promise(res => renderToCanvas(curFrame()).toBlob(res, 'image/png')),
+  add: async (blob, name) => { addImageLayer(await loadImage(URL.createObjectURL(blob)), name); },
+});

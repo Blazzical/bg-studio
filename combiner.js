@@ -18,6 +18,7 @@
 
 import { filterString, pixelateCanvas } from './engine/filters.js';
 import { makeFilterPanel } from './engine/filter-panel.js';
+import { initNav } from './engine/nav.js';
 import { initMobileShell } from './engine/mobile-shell.js';
 import { addImageHistory } from './engine/history.js';
 
@@ -1002,4 +1003,5 @@ document.getElementById('btn-copy').addEventListener('click', async () => {
 renderPanelList();
 layoutAndDraw();
 
+initNav('combiner', { get: toBlob, add: addPanelFromBlob });
 initMobileShell();

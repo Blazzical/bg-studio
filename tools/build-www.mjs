@@ -11,7 +11,7 @@ const out = join(root, 'www');
 
 // Top-level files that ship: every page, script and stylesheet, plus icons.
 const FILE_EXT = new Set(['.html', '.js', '.css', '.json', '.svg', '.ico', '.png']);
-const SKIP_FILES = new Set(['package.json', 'package-lock.json', 'capacitor.config.json']);
+const SKIP_FILES = new Set(['package.json', 'package-lock.json', 'capacitor.config.json', 'media-folders.json']);
 const DIRS = ['engine', 'memes'];
 
 rmSync(out, { recursive: true, force: true });
@@ -23,5 +23,5 @@ for (const f of readdirSync(root)) {
   cpSync(p, join(out, f));
   n++;
 }
-for (const d of DIRS) cpSync(join(root, d), join(out, d), { recursive: true });
+for (const d of DIRS) cpSync(join(root, d), join(out, d), { recursive: true, filter: p => !p.includes('.cache') });
 console.log(`www/: ${n} files + ${DIRS.join(', ')}/`);

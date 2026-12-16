@@ -117,8 +117,9 @@ function widestLine(lines, size) {
 // and number no more than maxLines. Never returns < 8.
 function fitFontSize(l, chars, maxW, maxH, maxLines) {
   if (maxW < 4 || maxH < 4) return 8;
+  const most = l.maxFont || 400;   // meme boxes cap it, so two words don't fill a panel
   const cap = maxLines || Infinity;
-  let lo = 8, hi = Math.max(12, Math.min(Math.floor(maxH), 400));
+  let lo = 8, hi = Math.max(12, Math.min(Math.floor(maxH), 400, most + 1));
   while (hi - lo > 1) {
     const mid = Math.floor((lo + hi) / 2);
     const lines = wrapLines(l, chars, mid, maxW);
@@ -126,6 +127,22 @@ function fitFontSize(l, chars, maxW, maxH, maxLines) {
     if (fits) lo = mid; else hi = mid;
   }
   return Math.max(8, lo);
+}
+
+// Where the first line starts, in the layer's own space (0 = its middle).
+export function textTop(l, totalH) {
+  const pad = l.strokeW + 2 + (l.hlOn ? (l.hlPad || 0) : 0);
+  if (l.autoFit && l.vAlign === 'top') return Math.min(-totalH / 2, -l.h / 2 + pad);
+  if (l.autoFit && l.vAlign === 'bottom') return Math.max(-totalH / 2, l.h / 2 - pad - totalH);
+  return -totalH / 2;
+}
+
+// Where a line of this width starts. Caption boxes (they have a vAlign) align to
+// the box; other text aligns to its own widest line, as it always has.
+export function textLeft(l, lineW, align) {
+  const pad = l.strokeW + 4 + (l.hlOn ? (l.hlPad || 0) : 0);
+  const half = l.autoFit && l.vAlign ? Math.max(lineW, l.w - pad * 2) / 2 : (l._maxW || 1) / 2;
+  return align === 'left' ? -half : align === 'right' ? half - lineW : -lineW / 2;
 }
 
 // Layout a text layer. Two modes:
@@ -183,18 +200,18 @@ export function drawTextHighlight(c, l, lines, lineHs, align) {
     if (l.hlBorderW > 0) { c.lineWidth = l.hlBorderW; c.strokeStyle = l.hlBorderColor || '#000'; c.stroke(); }
   };
   if (l.hlStyle === 'marker') {
-    let y = -totalH / 2;
+    let y = textTop(l, totalH);
     lines.forEach((ln, i) => {
       const lh = lineHs[i];
       const tw = ln.length ? measureChars(l.fontSize, ln, 0, ln.length) : 0;
-      const left = (align === 'left' ? -maxW / 2 : align === 'right' ? maxW / 2 - tw : -tw / 2) - pad;
+      const left = textLeft(l, tw, align) - pad;
       const boxH = (lh / 1.15) * 1.05 + pad * 0.8;
       const cy = y + lh / 2;
       box(left, cy - boxH / 2, tw + 2 * pad, boxH);
       y += lh;
     });
   } else {
-    box(-maxW / 2 - pad, -totalH / 2 - pad, maxW + 2 * pad, totalH + 2 * pad);
+    box(textLeft(l, maxW, align) - pad, textTop(l, totalH) - pad, maxW + 2 * pad, totalH + 2 * pad);
   }
   c.restore();
 }
