@@ -4,6 +4,7 @@
 // saved there still open here.
 import * as media from './engine/media.js';
 import { initNav } from './engine/nav.js';
+import { encodeGif } from './engine/record.js';
 const { esc } = media;
 
 // =====================================================================
@@ -447,8 +448,7 @@ async function showFolder(path) {
 }
 
 // Load a layer's media from its remembered file path.
-function attachMedia(layer, proj, onReady = () => {}) {
-  const url = media.fileURL(proj, layer._filePath);
+function attachMedia(layer, proj, onReady = () => {}, url = media.fileURL(proj, layer._filePath)) {
   delete layer._localOnly;
   if (layer.type === 'audio') {
     if (audioElements[layer.id]) audioElements[layer.id].pause();
@@ -461,7 +461,7 @@ function attachMedia(layer, proj, onReady = () => {}) {
   } else {
     const img = new Image();
     img.onload = () => { imageCache[layer.id] = img; onReady(img); drawFrame(); updateTimeline(); refreshProps(layer); };
-    img.onerror = () => say('Could not load ' + layer._filePath, 'error');
+    img.onerror = () => say('Could not load ' + (layer._filePath || layer.name), 'error');
     img.src = url;
   }
 }
@@ -1717,27 +1717,16 @@ async function renderVideo(fmt, job) {
 async function renderGif(job) {
   const fps = parseInt($('gifFps').value), scale = exportScale();
   const w = Math.round(pvCanvas.width * scale), h = Math.round(pvCanvas.height * scale);
-  const total = Math.max(1, Math.round(getDuration() * fps));
-  const worker = new Worker('engine/gif-worker.js', { type: 'module' });
-  let reply = null;                // settles the message we are waiting on
-  worker.onmessage = e => e.data.type === 'error' ? reply.rej(new Error(e.data.message)) : reply.res(e.data);
-  worker.onerror = e => reply && reply.rej(new Error(e.message || 'the GIF encoder failed'));
-  const ask = (msg, move = []) => new Promise((res, rej) => { reply = { res, rej }; worker.postMessage(msg, move); });
-  try {
-    worker.postMessage({ type: 'begin', w, h, total, loop: 0, alphaThreshold: state.compBg === 'transparent' ? 128 : null });
-    for (let i = 0; i < total; i++) {
-      if (job.cancel) throw new Error('stopped');
-      state.currentTime = i / fps;
-      if (state.videoLoaded) await seekVideo(state.currentTime);
-      const { data } = frameCanvas(scale).getContext('2d').getImageData(0, 0, w, h);
-      // Whole centiseconds that add up to the right length, since GIF has no finer unit.
-      const delay = 10 * (Math.round((i + 1) * 100 / fps) - Math.round(i * 100 / fps));
-      await ask({ type: 'frame', buf: data.buffer, delay }, [data.buffer]);
-      $('exportBar').style.width = Math.round((i + 1) / total * 100) + '%';
-      say(`Making GIF, frame ${i + 1} of ${total}`);
-    }
-    return { blob: new Blob([(await ask({ type: 'finish' })).buf], { type: 'image/gif' }), ext: 'gif' };
-  } finally { worker.terminate(); }
+  const blob = await encodeGif({
+    w, h, fps, duration: getDuration(), transparent: state.compBg === 'transparent', job,
+    frame: async t => {
+      state.currentTime = t;
+      if (state.videoLoaded) await seekVideo(t);
+      return frameCanvas(scale);
+    },
+    onProgress: p => { $('exportBar').style.width = Math.round(p * 100) + '%'; say(`Making GIF ${Math.round(p * 100)}%`); },
+  });
+  return { blob, ext: 'gif' };
 }
 
 // =====================================================================
@@ -1817,6 +1806,14 @@ function applyVideoState(data) {
   return lost ? `. ${lost} dropped-in file${lost === 1 ? '' : 's'} must be added again` : '';
 }
 
+// A project handed over by another tool, with its pictures and sounds as blobs.
+function openSent({ project, files, clip, name }) {
+  applyVideoState(project);
+  for (const l of state.layers) if (files[l.id]) attachMedia(l, null, () => {}, URL.createObjectURL(files[l.id]));
+  if (clip) loadVideo(new File([clip], name, { type: clip.type }));
+  $('vidProjSaveName').value = name;
+}
+
 const LAST = 'vidEditor_lastFile';
 let lastSaveJSON = '';             // what is on disk, to know when there is something new
 const status = text => { $('vidProjSaveStatus').textContent = text; };
@@ -1870,6 +1867,7 @@ document.querySelector('.left-tab[data-tab="projects"]').addEventListener('click
   initNav('video', {
     get: () => frameBlob(1),
     add: (blob, name) => addImageFile(new File([blob], name + '.png', { type: blob.type })),
+    openProject: openSent,
   });
 })();
 setInterval(() => saveVideo(true), 60000);

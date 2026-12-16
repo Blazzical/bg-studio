@@ -9,13 +9,14 @@
 // tabs and offline.
 export const TOOLS = [
   { id: 'editor', href: '/index.html', icon: '🪄', label: 'Memes', tip: 'Image and meme editor' },
+  { id: 'vmeme', href: '/vmeme.html', icon: '⚡', label: 'Video meme', tip: 'Pick, type, save: a meme that plays out beat by beat' },
   { id: 'gif', href: '/gif.html', icon: '🎞', label: 'GIF', tip: 'Animated GIFs: frames, timed layers, entry/exit motion' },
   { id: 'video', href: '/video.html', icon: '🎬', label: 'Video', tip: 'Video and trailers: timeline, animated text, music' },
   { id: 'storeart', href: '/storeart.html', icon: '🎮', label: 'Store art', tip: 'Crop and title art to Steam and social sizes' },
   { id: 'combiner', href: '/combiner.html', icon: '🧵', label: 'Combiner', tip: 'Stitch multiple images into one' },
   { id: 'graphs', href: '/graphs.html', icon: '📊', label: 'Graphs', tip: 'Venn diagrams, bar, line and pie charts' },
 ];
-const TAKES_IMAGE = new Set(['editor', 'gif', 'video', 'storeart', 'combiner']);
+const TAKES_IMAGE = new Set(['editor', 'vmeme', 'gif', 'video', 'storeart', 'combiner']);
 
 function store(mode, fn) {
   return new Promise((res, rej) => {
@@ -33,22 +34,26 @@ function store(mode, fn) {
 
 async function send(tool, get) {
   const blob = await get();
-  if (!blob) return;
-  const id = await store('readwrite', s => s.add({ blob, name: 'From BG Studio' }));
-  window.open(`${tool.href}?from=${id}`, '_blank', 'noopener');
+  if (blob) await sendTo(tool.id, { blob, name: 'From BG Studio' });
+}
+// Hand over a picture ({ blob, name }) or, to Video, a whole project ({ project, files, ... }).
+export async function sendTo(id, item) {
+  const key = await store('readwrite', s => s.add(item));
+  window.open(`${TOOLS.find(t => t.id === id).href}?from=${key}`, '_blank', 'noopener');
 }
 
-async function receive(add) {
+async function receive(add, openProject) {
   const id = Number(new URLSearchParams(location.search).get('from'));
   if (!id) return;
   history.replaceState(null, '', location.pathname);
   const item = await store('readonly', s => s.get(id));
   if (!item) return;
   await store('readwrite', s => s.delete(id));
-  await add(item.blob, item.name);
+  if (item.project) await openProject?.(item);
+  else await add(item.blob, item.name);
 }
 
-export function initNav(current, { get, add } = {}) {
+export function initNav(current, { get, add, openProject } = {}) {
   const bar = document.querySelector('.top-actions');
   const at = bar.querySelector('#btn-update');    // keep Update last
   const put = el => bar.insertBefore(el, at);
@@ -73,5 +78,5 @@ export function initNav(current, { get, add } = {}) {
     a.textContent = `${t.icon} ${t.label}`;
     put(a);
   }
-  if (add) receive(add).catch(e => console.error(e));
+  if (add) receive(add, openProject).catch(e => console.error(e));
 }

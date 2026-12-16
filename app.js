@@ -3594,7 +3594,7 @@ document.getElementById('inspect-clear-fmt').addEventListener('click', () => {
 
 // ---------- Build stamp ----------
 // Bump this on every change so the bottom-right label proves which app.js is live.
-const BUILD = 'build 2026-12-16 · r32 · caption boxes';
+const BUILD = 'build 2026-12-16 · r33 · video memes';
 (function stampBuild() {
   const el = document.createElement('div');
   el.id = 'build-stamp';

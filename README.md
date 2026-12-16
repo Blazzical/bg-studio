@@ -5,6 +5,7 @@ Memes, GIFs, video, store art and graphs, all made on **your** machine.
 | Tool | For |
 |------|-----|
 | **Memes** | Image editor with a 989-template meme library and background removal |
+| **Video meme** | Pick, type, save: a meme that plays out one beat at a time, as MP4 or GIF |
 | **GIF** | Animated GIFs |
 | **Video** | Short movies: text, pictures, colour and sound on a timeline, with animated entrances and exits |
 | **Store art** | Steam capsules and social images, cropped and sized from presets |
@@ -231,6 +232,18 @@ cd bg-studio
   - Stored in your browser's IndexedDB alongside templates — local, like everything else.
   - Autosaves even if the clipboard write itself is blocked by the browser.
 
+## Video meme
+
+1. **Pick** a template, or drop in your own picture or clip.
+2. **Type.** Each caption lands on its own beat; the last is the punchline. *Another beat*
+   adds a caption that takes over the last one's spot.
+3. **Save MP4** or **Save GIF**.
+
+Styles: **Pop**, **Slow zoom** (click the picture to choose the face) and **Panel reveal**
+(panels stay dark until their turn). The sounds are made by the app, or use your own.
+*More → Open in Video* turns it into ordinary timeline layers. Without ffmpeg, MP4 works
+in browsers that can record it themselves; otherwise you get WebM.
+
 ## Video
 
 - Layers (text, picture, colour, sound, plus an optional source video) sit on a timeline.
@@ -274,7 +287,7 @@ the game they belong to. Only folders you add can be read or written.
 |------|------|
 | `index.html` | UI shell |
 | `app.js` | The meme/image editor (canvas compositing, layers, brush, tables, export) |
-| `gif.*`, `video.*`, `storeart.*`, `combiner.*`, `graphs.*` | The other tools, one page each |
+| `vmeme.*`, `gif.*`, `video.*`, `storeart.*`, `combiner.*`, `graphs.*` | The other tools, one page each |
 | `engine/` | Code the tools share |
 | `memes/` | The template library |
 | `style.css` | Dark theme |

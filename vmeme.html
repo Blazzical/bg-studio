@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BG Studio — Video meme</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="alternate icon" href="/favicon.ico" />
+<link rel="manifest" href="/manifest.json" />
+<meta name="theme-color" content="#ff7a1a" />
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="vmeme.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">⚡ BG&nbsp;Studio <span class="sub">video meme</span></div>
+    <div class="top-actions"></div>
+  </header>
+  <main class="vm">
+    <section class="vm-pick">
+      <h2><b>1</b> Pick</h2>
+      <div class="vm-row">
+        <input type="text" id="q" placeholder="Search templates" aria-label="Search templates" />
+        <label class="vm-file" tabindex="0">My picture or clip<input type="file" id="own" accept="image/*,video/*" hidden /></label>
+      </div>
+      <div id="grid" class="vm-grid"></div>
+    </section>
+
+    <section class="vm-stage" id="stage">
+      <canvas id="cv" width="720" height="720"></canvas>
+      <div class="vm-play"><button id="play" class="ghost">▶ Play with sound</button><span id="len" class="vm-hint"></span></div>
+      <p id="focusHint" class="vm-hint" hidden>Click the picture to choose what it zooms in on.</p>
+    </section>
+
+    <section class="vm-side">
+      <h2><b>2</b> Type</h2>
+      <div id="caps"></div>
+      <button id="addCap" class="ghost small">＋ Another beat</button>
+
+      <div class="vm-opts">
+        <label>Style<select id="style">
+          <option value="pop">Pop</option><option value="zoom">Slow zoom</option><option value="reveal">Panel reveal</option>
+        </select></label>
+        <label>Pace<select id="pace"><option value="1.4">Slow</option><option value="1" selected>Normal</option><option value="0.7">Fast</option></select></label>
+        <label>Punchline sound<select id="sound"></select></label>
+        <label>Shape<select id="shape"><option value="">Same as picture</option><option value="1080x1080">Square</option><option value="1080x1920">Vertical</option></select></label>
+      </div>
+      <input type="file" id="ownSound" accept="audio/*" hidden />
+
+      <h2><b>3</b> Save</h2>
+      <div class="vm-row">
+        <button id="saveMp4" class="primary">Save MP4</button>
+        <button id="saveGif">Save GIF</button>
+      </div>
+      <details><summary>More</summary>
+        <div class="vm-row"><button id="saveWebm" class="ghost small">Save WebM</button><button id="toVideo" class="ghost small">Open in Video</button></div>
+      </details>
+      <div class="vm-bar" id="barWrap" hidden><div id="bar"></div></div>
+      <p id="status" class="vm-hint" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="vmeme.js"></script>
+</body>
+</html>

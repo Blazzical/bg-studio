@@ -1,0 +1,41 @@
+/* Video meme: pick, type, save. On top of style.css. */
+.vm { flex: 1; min-height: 0; display: grid; grid-template-columns: 300px 1fr 320px; }
+.vm section { min-height: 0; padding: 14px; }
+.vm-pick { display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); }
+.vm-side { overflow-y: auto; border-left: 1px solid var(--line); background: var(--panel); }
+.vm h2 { margin: 0 0 10px; font-size: 15px; text-transform: none; letter-spacing: 0; color: var(--text); }
+.vm h2 b { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 13px; }
+.vm-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.vm-row > * { flex: 1; min-width: 0; }
+.vm-file { margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); color: var(--text); font-size: 12px; text-align: center; cursor: pointer; }
+.vm-file:hover, .vm-file:focus-visible { border-color: var(--accent); }
+.vm-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-content: start; }
+.vm-cell { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; background: var(--panel-2); color: var(--text); text-align: left; }
+.vm-cell img { display: block; width: 100%; height: 96px; object-fit: cover; }
+.vm-cell span { display: block; padding: 4px 6px; font-size: 11px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vm-cell[aria-pressed=true] { border-color: var(--accent); }
+.vm-stage { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.vm-stage canvas { max-width: 100%; max-height: calc(100% - 80px); min-height: 0; border-radius: 6px; background: #000; }
+.vm-stage.dropping { outline: 2px dashed var(--accent); outline-offset: -8px; }
+.vm-play { display: flex; align-items: center; gap: 12px; }
+.vm-hint { margin: 0; color: var(--muted); font-size: 12px; }
+.vm-cap { display: flex; align-items: flex-start; gap: 6px; margin-bottom: 8px; }
+.vm-cap i { width: 18px; padding-top: 9px; color: var(--muted); font-style: normal; font-weight: 600; font-size: 13px; text-align: center; }
+.vm-cap textarea { flex: 1; min-width: 0; min-height: 38px; resize: none; field-sizing: content; max-height: 130px; }
+.vm-cap button { flex: none; width: 30px; height: 38px; padding: 0; }
+.vm-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 20px; }
+.vm-opts label { margin: 0; font-size: 12px; }
+.vm-opts select { width: 100%; margin-top: 4px; }
+.vm details { margin-bottom: 10px; font-size: 13px; }
+.vm summary { margin-bottom: 8px; color: var(--muted); cursor: pointer; }
+.vm-bar { height: 6px; margin-bottom: 8px; border-radius: 3px; background: var(--panel-2); overflow: hidden; }
+.vm-bar[hidden] { display: none; }
+#bar { width: 0; height: 100%; background: var(--accent); }
+@media (max-width: 900px) {
+  body { height: auto; }
+  .topbar, .top-actions { flex-wrap: wrap; }
+  .vm { display: flex; flex-direction: column; }
+  .vm-pick, .vm-side { border: 0; }
+  .vm-grid { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 110px; overflow-x: auto; flex: none; }
+  .vm-stage canvas { max-height: 60vh; }
+}
