@@ -9,7 +9,7 @@ import { drawLayerRaw } from './engine/render.js';
 import { computeAnim, EASINGS } from './engine/anim.js';
 import { findPanels } from './engine/panels.js';
 import { encodeGif, recordCanvas, canRecordMp4 } from './engine/record.js';
-import { SOUNDS, mix, wav } from './engine/sfx.js';
+import { SOUNDS, mix, tidy, wav } from './engine/sfx.js';
 import { loadImage } from './engine/image.js';
 import { initNav, sendTo } from './engine/nav.js';
 import * as media from './engine/media.js';
@@ -23,8 +23,8 @@ const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { wid
 const say = text => { $('status').textContent = text; };
 
 // base: { img | video, w, h, name, boxes, spots, panels, blob, sound (a clip's AudioBuffer) }
-// caps: [{ box, text }] in beat order. Two with the same box take turns in it.
-const st = { base: null, caps: [], typed: [], focus: [0.5, 0.42], punch: null, busy: null };
+// caps: [{ box, text, sound }] in beat order. Two with the same box take turns in it.
+const st = { base: null, caps: [], typed: [], focus: [0.5, 0.42], busy: null };
 let scene = null;                  // what plan() worked out; rebuilt on every change
 let audioCtx = null;
 const ctx = () => (audioCtx ??= new AudioContext());
@@ -88,9 +88,9 @@ function use(base) {
   base.floating = !base.panels.length && base.spots.every(b => b.w > 0.8 && (b.y < 0.1 || b.y + b.h > 0.9));
   // Keep what was typed, and any extra beats, when trying another picture.
   const n = base.spots.length, extra = st.base ? st.caps.length - st.base.spots.length : 0;
-  st.caps.forEach((c, i) => { st.typed[i] = c.text; });
+  st.caps.forEach((c, i) => { st.typed[i] = { text: c.text, sound: c.sound }; });
   st.base = base;
-  st.caps = Array.from({ length: n + Math.max(0, extra) }, (_, i) => ({ box: Math.min(i, n - 1), text: st.typed[i] || '' }));
+  st.caps = Array.from({ length: n + Math.max(0, extra) }, (_, i) => ({ box: Math.min(i, n - 1), text: st.typed[i]?.text || '', sound: st.typed[i]?.sound }));
   st.focus = [0.5, 0.42];
   $('style').options[2].disabled = !base.panels.length;
   $('style').value = base.panels.length ? 'reveal' : base.img && base.floating ? 'zoom' : 'pop';
@@ -122,7 +122,8 @@ function rows() {
     ta.rows = 1; ta.value = c.text; ta.placeholder = i && i === st.caps.length - 1 ? 'Punchline' : `Caption ${i + 1}`;
     ta.setAttribute('aria-label', ta.placeholder);
     ta.addEventListener('input', () => { c.text = ta.value; change(); });
-    row.append(n, ta);
+    const box = document.createElement('div'); box.append(ta, soundMenu(c, i));
+    row.append(n, box);
     const btn = (text, tip, fn) => {
       const b = document.createElement('button'); b.className = 'ghost small'; b.textContent = text; b.title = tip; b.setAttribute('aria-label', tip);
       b.addEventListener('click', () => { fn(); rows(); change(); }); row.append(b);
@@ -138,23 +139,65 @@ $('addCap').addEventListener('click', () => {
   st.caps.push({ box: st.caps.at(-1).box, text: '' });
   rows(); change(); $('caps').lastChild.querySelector('textarea').focus();
 });
-for (const [k, s] of Object.entries(SOUNDS)) $('sound').add(new Option(s.label, k));
-$('sound').add(new Option('My own sound…', 'own'));
-$('sound').add(new Option('None', ''));
-let lastSound = 'boom';
-$('sound').addEventListener('change', () => {
-  if ($('sound').value === 'own') { $('sound').value = lastSound; $('ownSound').click(); return; }
-  lastSound = $('sound').value; change();
-});
+
+// ---------- Sounds ----------
+// Any beat can have one. Left alone, beats pop and the punchline booms. `sound` is a
+// SOUNDS name, 'my:<file>' from the user's own folder, or '' for silence.
+const PUNCH = 'vmeme_punch';
+let mine = [];                     // file names in sounds/not-redistributable
+const loaded = new Map();          // 'my:<file>' -> AudioBuffer, or null while it loads
+const soundOf = (c, i) => c.sound ?? (i === st.caps.length - 1 ? localStorage.getItem(PUNCH) || 'boom' : 'pop');
+const bare = f => f.replace(/\.[^.]+$/, '');
+function soundMenu(c, i) {
+  const sel = document.createElement('select'), now = soundOf(c, i);
+  sel.setAttribute('aria-label', `Sound ${i + 1}`);
+  for (const [k, s] of Object.entries(SOUNDS)) sel.add(new Option(s.label, k));
+  sel.add(new Option('🔇 No sound', ''));
+  if (mine.length) {
+    const g = document.createElement('optgroup'); g.label = 'Mine';
+    g.append(...mine.map(f => new Option('🎵 ' + bare(f), 'my:' + f)));
+    sel.add(g);
+  }
+  sel.add(new Option('＋ Add a sound…', '+'));
+  sel.value = now;
+  if (sel.selectedIndex < 0) sel.value = 'boom';     // a file that has since gone
+  sel.addEventListener('change', () => {
+    if (sel.value === '+') { sel.value = now; adding = c; $('ownSound').click(); return; }
+    setSound(c, sel.value);
+  });
+  return sel;
+}
+function setSound(c, sound) {
+  c.sound = sound;
+  if (c === st.caps.at(-1)) localStorage.setItem(PUNCH, sound);   // next time's punchline
+  rows(); change();
+}
+let adding = null;
 $('ownSound').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  try { st.punch = await ctx().decodeAudioData(await f.arrayBuffer()); }
+  let name = f.name;
+  try { loaded.set('my:' + name, tidy(await ctx().decodeAudioData(await f.arrayBuffer()))); }
   catch { say('This browser cannot play that sound.'); return; }
-  $('sound').querySelector('[value=file]')?.remove();
-  $('sound').add(new Option('🎵 ' + f.name, 'file'), 0);
-  $('sound').value = lastSound = 'file'; change();
+  try {                            // keep it for next time, when the local server is there
+    const kept = (await media.saveSound(f)).file;
+    loaded.set('my:' + kept, loaded.get('my:' + name)); name = kept;
+  } catch (err) { console.warn(err); }
+  if (!mine.includes(name)) mine = [...mine, name].sort((a, b) => a.localeCompare(b));
+  setSound(st.caps.includes(adding) ? adding : st.caps.at(-1), 'my:' + name);
 });
+// What to play: a name, a buffer, or null while a file is still loading.
+function playable(key) {
+  if (!key.startsWith('my:')) return key;
+  if (!loaded.has(key)) {
+    loaded.set(key, null);
+    fetch(media.soundURL(key.slice(3))).then(r => r.ok ? r.arrayBuffer() : Promise.reject(new Error('HTTP ' + r.status)))
+      .then(b => ctx().decodeAudioData(b)).then(b => { loaded.set(key, tidy(b)); change(); })
+      .catch(err => { console.warn(err); loaded.set(key, ''); });
+  }
+  return loaded.get(key);
+}
+const soundLen = s => s instanceof AudioBuffer ? s.duration : SOUNDS[s]?.len || 0;
 for (const id of ['style', 'pace', 'shape']) $(id).addEventListener('change', change);
 cv.addEventListener('click', e => {
   if (!scene || st.busy || $('focusHint').hidden) return;
@@ -165,6 +208,7 @@ cv.addEventListener('click', e => {
 
 // ---------- Timing (milliseconds) ----------
 const START = 300, REVEAL = 180;
+const WAIT = 2.5;                  // seconds a beat will hold for its sound before the next one cuts in
 const readTime = text => clamp(700 + text.length * 45, 1100, 3500);
 function plan() {
   const { base } = st, style = $('style').value;
@@ -176,21 +220,19 @@ function plan() {
   // Nothing typed yet? Show where the captions go.
   const typed = st.caps.some(c => c.text.trim());
   const caps = st.caps.filter(c => !typed || c.text.trim()).map(c => {
-    const l = { ...layers[c.box], box: c.box };
+    const l = { ...layers[c.box], box: c.box, sound: playable(soundOf(c, st.caps.indexOf(c))) };
     if (typed) l.text = c.text.trim();
     measureText(l);
     return l;
   });
-  const punch = $('sound').value === 'file' ? st.punch : $('sound').value;
-  const punchLen = 1000 * (punch instanceof AudioBuffer ? punch.duration : SOUNDS[punch]?.len || 0);
   let end;
   if (base.video) {                // a clip sets the length; the captions share it out
     end = base.len * 1000;
     caps.forEach((l, i) => { l.timeIn = i ? end * i / caps.length : Math.min(START, end / 4); });
   } else {
     end = START;
-    for (const l of caps) { l.timeIn = end; end += readTime(l.text) * $('pace').value; }
-    end = Math.max(end + 800, caps.at(-1).timeIn + Math.min(punchLen, 15000) + 100);
+    for (const l of caps) { l.timeIn = end; end += Math.max(readTime(l.text) * $('pace').value, 1000 * Math.min(soundLen(l.sound), WAIT)); }
+    end = Math.max(end + 800, caps.at(-1).timeIn + 1000 * Math.min(soundLen(caps.at(-1).sound), 15) + 100);   // let the last sound finish
   }
   caps.forEach((l, i) => {
     const next = caps.slice(i + 1).find(o => o.box === l.box);
@@ -203,7 +245,7 @@ function plan() {
     return isFinite(until) && until > START ? [{ ...p, until }] : [];
   });
   const last = caps.at(-1), b = base.spots[last.box];
-  return { W, H, pic, caps, covers, end, style, punch, typed, beats: caps.map(l => l.timeIn), hit: last.timeIn,
+  return { W, H, pic, caps, covers, end, style, typed, hit: last.timeIn,
     focus: base.floating ? st.focus : [b.x + b.w / 2, b.y + b.h / 2] };
 }
 // The picture's own shape, big enough for crisp text and small enough to post.
@@ -284,8 +326,8 @@ function stopSound() {
   $('play').textContent = '▶ Play with sound';
 }
 async function soundtrack(sc, clip = st.base.sound) {
-  if (!clip && !sc.punch) return null;
-  return mix({ duration: sc.end / 1000, beats: sc.beats.map(b => b / 1000), pops: !!sc.punch, punch: sc.punch, clip });
+  if (!clip && !sc.caps.some(l => l.sound)) return null;
+  return mix({ duration: sc.end / 1000, beats: sc.caps.map(l => ({ t: l.timeIn / 1000, sound: l.sound })), clip });
 }
 $('play').addEventListener('click', async () => {
   if (!scene || st.busy) return;
@@ -400,6 +442,7 @@ const still = () => { paint(g, scene, scene.end - 1); return new Promise(r => cv
 const sent = new URLSearchParams(location.search).has('from');
 initNav('vmeme', { get: () => scene && still(), add: (blob, name) => usePicture(blob, name) });
 media.folders().then(i => { ffmpeg = i.ffmpeg; });
+mine = await media.sounds();
 library = (await (await fetch('memes/manifest.json')).json()).map(m => ({ ...m, find: [m.name, ...(m.aliases || [])].join('\n').toLowerCase() }));
 grid();
 if (!sent && !st.base) await pickTemplate(library.find(m => /^Drake Hotline/.test(m.name)) || library[0]);

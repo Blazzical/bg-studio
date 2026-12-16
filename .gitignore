@@ -31,3 +31,6 @@ memes/.cache/
 
 # Folders added in Video and Store art (per machine)
 media-folders.json
+
+# Your own meme sounds. Never pushed: most are not ours to share
+sounds/not-redistributable/

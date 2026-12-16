@@ -25,6 +25,7 @@ DEFAULT_FOLDER = os.path.join(os.path.expanduser('~'), 'BG Studio files')
 
 IMAGE = {'.png', '.jpg', '.jpeg', '.gif', '.svg', '.webp', '.bmp', '.ico'}
 VIDEO = {'.mp4', '.webm', '.mov', '.avi', '.mkv', '.ogv'}
+SOUNDS = os.path.join(ROOT, 'sounds', 'not-redistributable')   # git-ignored: the user's own meme sounds
 AUDIO = {'.wav', '.mp3', '.ogg', '.flac', '.aac', '.m4a'}
 TOOLS = ('video', 'capsule')          # 'capsule' is Store art; the name keeps old saves opening
 MAX_BODY = 4 * 1024 ** 3
@@ -225,6 +226,30 @@ def save_image(q, data):
     return {'ok': True, 'file': f'{sub}/{name}' if sub else name}
 
 
+def list_sounds():
+    if not os.path.isdir(SOUNDS):
+        return []
+    return sorted((f for f in os.listdir(SOUNDS) if os.path.splitext(f)[1].lower() in AUDIO), key=str.lower)
+
+
+def sound_file(q):
+    name = q.get('name', '')
+    if name not in list_sounds():
+        raise ApiError(404, 'No sound by that name')
+    return os.path.join(SOUNDS, name), mimetypes.guess_type(name)[0] or 'application/octet-stream'
+
+
+def save_sound(q, data):
+    base, ext = os.path.splitext(q.get('name', ''))
+    if ext.lower() not in AUDIO:
+        raise ApiError(400, 'Not a sound file')
+    os.makedirs(SOUNDS, exist_ok=True)
+    name = safe_name(base) + ext.lower()
+    with open(os.path.join(SOUNDS, name), 'wb') as f:
+        f.write(data)
+    return {'ok': True, 'file': name}
+
+
 def convert(fmt, src, fps):
     """Run ffmpeg on a recorded file and return the output path."""
     if fmt not in CONVERT:
@@ -331,6 +356,10 @@ def handle_get(h):
             return _json(h, 200, browse(q))
         if path == '/api/media/file':
             return _send_file(h, *media_file(q))
+        if path == '/api/media/sounds':
+            return _json(h, 200, {'sounds': list_sounds()})
+        if path == '/api/media/sound':
+            return _send_file(h, *sound_file(q))
         if path == '/api/media/projects':
             return _json(h, 200, list_projects(q))
         if path == '/api/media/project':
@@ -355,6 +384,8 @@ def handle_post(h):
         data = h.rfile.read(length)
         if path == '/api/media/image':
             return _json(h, 200, save_image(q, data))
+        if path == '/api/media/sound':
+            return _json(h, 200, save_sound(q, data))
         body = json.loads(data)
         if path == '/api/media/folders':
             row = add_folder(body.get('path', ''))

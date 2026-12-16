@@ -27,10 +27,9 @@ function noise(c, t, { filter, from, to = from, peak, len, q = 1 }) {
   f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + len);
   n.connect(f).connect(env(c, t, peak, len)); n.start(t);
 }
-const pop = (c, t) => tone(c, t, { from: 420, to: 950, peak: 0.25, len: 0.09 });
-
 // name -> { label, len (seconds), play }
 export const SOUNDS = {
+  pop: { label: '🫧 Pop', len: 0.1, play: (c, t) => tone(c, t, { from: 420, to: 950, peak: 0.25, len: 0.09 }) },
   boom: { label: '💥 Boom', len: 1.6, play(c, t) {
     const crunch = c.createWaveShaper();
     crunch.curve = Float32Array.from({ length: 257 }, (_, i) => Math.tanh((i / 128 - 1) * 4));
@@ -57,20 +56,37 @@ export const SOUNDS = {
   } },
 };
 
-// One buffer with everything in it. `beats` are seconds; the last is the punchline.
-// `punch` is a SOUNDS name, an AudioBuffer, or '' for silence. `clip` is a source
-// clip's own sound.
-export async function mix({ duration, beats, pops, punch, clip }) {
+// Ready a sound file for a beat: cut the silence before it starts, so it lands on
+// time, and even out the volume.
+export function tidy(buf) {
+  const ch = Array.from({ length: buf.numberOfChannels }, (_, i) => buf.getChannelData(i));
+  let peak = 0, start = -1;
+  for (const d of ch) for (const v of d) if (Math.abs(v) > peak) peak = Math.abs(v);
+  if (!peak) return buf;
+  for (let i = 0; i < buf.length && start < 0; i++) if (ch.some(d => Math.abs(d[i]) > peak * 0.03)) start = i;
+  start = Math.max(0, start - Math.round(buf.sampleRate * 0.004));
+  const out = new AudioBuffer({ length: buf.length - start, numberOfChannels: ch.length, sampleRate: buf.sampleRate });
+  const gain = Math.min(4, 0.85 / peak);
+  ch.forEach((d, i) => out.copyToChannel(d.subarray(start).map(v => v * gain), i));
+  return out;
+}
+
+// One buffer with everything in it. `beats` is [{ t (seconds), sound }], where sound is
+// a SOUNDS name, an AudioBuffer, or nothing. `clip` is a source clip's own sound.
+export async function mix({ duration, beats, clip }) {
   const c = new OfflineAudioContext(2, Math.max(1, Math.ceil(duration * 48000)), 48000);
-  const put = (buf, t, vol) => {
+  const put = (buf, t, vol, until) => {
     const s = c.createBufferSource(), g = c.createGain();
     s.buffer = buf; g.gain.value = vol; s.connect(g).connect(c.destination); s.start(t);
+    if (until && until < t + buf.duration) {       // the next beat cuts it off
+      g.gain.setValueAtTime(vol, Math.max(t, until - 0.08));
+      g.gain.linearRampToValueAtTime(0, until);
+    }
   };
   if (clip) put(clip, 0, 0.8);
-  beats.forEach((t, i) => {
-    if (i < beats.length - 1) { if (pops) pop(c, t); }
-    else if (punch instanceof AudioBuffer) put(punch, t, 1);
-    else if (SOUNDS[punch]) SOUNDS[punch].play(c, t);
+  beats.forEach(({ t, sound }, i) => {
+    if (sound instanceof AudioBuffer) put(sound, t, 1, beats[i + 1]?.t);
+    else SOUNDS[sound]?.play(c, t);
   });
   return c.startRendering();
 }

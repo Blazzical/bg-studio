@@ -240,7 +240,9 @@ cd bg-studio
 3. **Save MP4** or **Save GIF**.
 
 Styles: **Pop**, **Slow zoom** (click the picture to choose the face) and **Panel reveal**
-(panels stay dark until their turn). The sounds are made by the app, or use your own.
+(panels stay dark until their turn). Any caption can have a sound: the
+built-in ones are made by the app, and *＋ Add a sound…* keeps yours in
+`sounds/not-redistributable/`, which git ignores. You can also drop files in there.
 *More → Open in Video* turns it into ordinary timeline layers. Without ffmpeg, MP4 works
 in browsers that can record it themselves; otherwise you get WebM.
 

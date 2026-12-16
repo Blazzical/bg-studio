@@ -28,6 +28,11 @@ export const saveProject = (project, editor, name, data) => post('project/save',
 export const deleteProject = (project, editor, name) => post('project/delete', { project, editor, name });
 export const saveImage = (project, dir, name, blob) => call('image?' + q({ project, dir, name }), { method: 'POST', body: blob });
 
+// The user's own meme sounds (sounds/not-redistributable, which git ignores).
+export const sounds = () => call('sounds').then(d => d.sounds, () => []);
+export const soundURL = name => API + 'sound?' + q({ name });
+export const saveSound = file => call('sound?' + q({ name: file.name }), { method: 'POST', body: file });
+
 // Turn a browser recording into a finished file with ffmpeg.
 export async function convert(blob, format, fps) {
   const r = await fetch(API + 'convert?' + q({ format, fps }), { method: 'POST', body: blob });
